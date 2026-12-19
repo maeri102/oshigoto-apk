@@ -3514,7 +3514,7 @@
       const next = normalizeRoutine({
         id: `rt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         text: val,
-        startDate: selectedDate,
+        startDate: selectedDate < todayStr ? selectedDate : todayStr,
         freq: draftRoutineFreq,
         days: Array.from(draftRoutineDays)
       });
@@ -3523,7 +3523,13 @@
       saveLocal();
       renderAll();
       cloudSaveRoutines();
-      showToast(next.freq === 'weekly' ? `${formatRoutineSchedule(next)} 루틴에 추가했어요.` : '매일 루틴에 추가했어요.');
+      const activeHere = isRoutineActiveOn(next, selectedDate);
+      if (next.freq === 'weekly') {
+        const sched = formatRoutineSchedule(next);
+        showToast(activeHere ? `${sched} 루틴에 추가했어요.` : `${sched} 루틴 등록됨 (해당 요일에 표시돼요)`);
+      } else {
+        showToast('매일 루틴에 추가했어요.');
+      }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -3536,7 +3542,7 @@
     // Register Service Worker for PWA install & offline support
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => { reg.update().catch(() => {}); }).catch(() => {});
       });
     }
   </script>
